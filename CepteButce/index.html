@@ -106,8 +106,8 @@
           <div class="card form-card">
             <div class="card-head">
               <div>
-                <h3>Yeni İşlem</h3>
-                <p class="muted">Gelir veya giderinizi ekleyin.</p>
+                <h3 id="tx-form-title">Yeni İşlem</h3>
+                <p class="muted" id="tx-form-sub">Gelir veya giderinizi ekleyin.</p>
               </div>
               <button class="sq-btn" id="focus-amount" type="button" aria-label="Yeni işlem"><svg data-icon="plus"></svg></button>
             </div>
@@ -142,7 +142,8 @@
               </div>
 
               <p class="form-error" id="tx-error" role="alert" hidden></p>
-              <button type="submit" class="btn btn-primary btn-lg"><svg data-icon="plus"></svg>İşlemi Ekle</button>
+              <button type="submit" class="btn btn-primary btn-lg"><svg data-icon="plus"></svg><span id="tx-submit-text">İşlemi Ekle</span></button>
+              <button type="button" class="btn btn-outline btn-lg" id="tx-cancel" hidden>Vazgeç</button>
             </form>
           </div>
 
@@ -163,7 +164,7 @@
               <div class="table-scroll">
                 <table class="tx-table">
                   <thead>
-                    <tr><th>Tarih</th><th>Kategori</th><th>Açıklama</th><th class="r">Tutar</th></tr>
+                    <tr><th>Tarih</th><th>Kategori</th><th>Açıklama</th><th class="r">Tutar</th><th class="act">İşlem</th></tr>
                   </thead>
                   <tbody id="tx-body"></tbody>
                 </table>
@@ -387,6 +388,18 @@
       <div class="modal-actions">
         <button class="btn btn-outline btn-md" id="modal-cancel" type="button">Vazgeç</button>
         <button class="btn btn-primary btn-md" id="modal-ok" type="button">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL (İşlemi Sil) ===================== -->
+  <div class="modal" id="confirm-modal" hidden>
+    <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-sub">
+      <h3 id="confirm-title">İşlemi Sil</h3>
+      <p class="muted" id="confirm-sub"></p>
+      <div class="modal-actions">
+        <button class="btn btn-outline btn-md" id="confirm-cancel" type="button">Vazgeç</button>
+        <button class="btn btn-danger btn-md" id="confirm-ok" type="button">Sil</button>
       </div>
     </div>
   </div>

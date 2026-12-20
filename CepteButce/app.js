@@ -48,6 +48,8 @@
     'medal': '<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"/><path d="M11 12 5.12 2.2"/><path d="m13 12 5.88-9.8"/><path d="M8 7h8"/><circle cx="12" cy="17" r="5"/><path d="M12 18v-2h-.5"/>',
     'lock': '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
     'check': '<path d="M20 6 9 17l-5-5"/>',
+    'pencil': '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
+    'trash': '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
     'sparkles': '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/>'
   };
   const icon = (name, cls = '') =>
@@ -181,6 +183,7 @@
       tips: [
         'Bir kategori aylık limitinizin %80\u2019ine ulaşırsa üstte sarı bir uyarı çıkar. Zil simgesinde de görebilirsiniz.',
         'Tümünü Gör ile tüm işlemlerinizi listeleyin, Daha Az Göster ile geri dönün.',
+        'Listedeki kalem simgesiyle bir işlemi düzenleyebilir, çöp kutusu simgesiyle silebilirsiniz.',
         'Tutarı 1.250,50 gibi virgüllü yazabilirsiniz.'
       ]
     },
@@ -282,7 +285,9 @@
     txType: 'gider',
     showAll: false,
     period: REF_MONTH,
-    depositGoalId: null
+    depositGoalId: null,
+    editId: null,
+    deleteId: null
   };
 
   // Kaydeder; bu arada kazanılan yeni rozet varsa haber verir
@@ -316,9 +321,9 @@
     el.hidden = !msg;
   }
 
-  function login(email) {
+  function login(email, record) {
     const users = store.get('cb_users', {});
-    const u = users[email];
+    const u = record || users[email] || { name: email, created: null };   // depolama yazılamasa bile bellekteki kayıt kullanılır
     state.user = { name: u.name, email, created: u.created || null };
     state.data = store.get(dataKey(email), null) || { transactions: [], goals: [], trends: {}, badges: {}, flags: {} };
     state.data.trends = state.data.trends || {};
@@ -416,15 +421,19 @@
     const rows = state.showAll ? list : list.slice(0, 4);
     const body = $('#tx-body');
     if (!rows.length) {
-      body.innerHTML = '<tr><td class="empty" colspan="4">Henüz işlem yok. Soldaki formdan ilk işleminizi ekleyin.</td></tr>';
+      body.innerHTML = '<tr><td class="empty" colspan="5">Henüz işlem yok. Soldaki formdan ilk işleminizi ekleyin.</td></tr>';
     } else {
       body.innerHTML = rows.map((t) => {
         const neg = t.type === 'gider';
-        return `<tr>
+        return `<tr class="${state.editId === t.id ? 'editing' : ''}">
           <td>${fmtDate(t.date)}</td>
           <td><span class="pill pill-${SLUG[t.category] || 'diger'}">${esc(t.category)}</span></td>
           <td>${esc(t.description || '—')}</td>
           <td class="r ${neg ? 'neg' : 'pos'}">${neg ? '-' : '+'}₺${fmtMoney(t.amount)}</td>
+          <td class="act"><div class="row-actions">
+            <button class="act-btn" type="button" data-edit="${t.id}" aria-label="İşlemi düzenle" title="Düzenle">${icon('pencil')}</button>
+            <button class="act-btn danger" type="button" data-del="${t.id}" aria-label="İşlemi sil" title="Sil">${icon('trash')}</button>
+          </div></td>
         </tr>`;
       }).join('');
     }
@@ -445,17 +454,30 @@
     return out;
   }
 
+  // Kategori yüzdelerini en büyük kalan yöntemiyle tam sayıya dağıtır; toplam her zaman 100 olur.
+  function sharePercents(entries, total) {
+    const raw = entries.map(([, a]) => (a / total) * 100);
+    const base = raw.map((r) => Math.floor(r + 1e-9));
+    const left = 100 - base.reduce((s, x) => s + x, 0);
+    raw.map((r, i) => [r - base[i], i]).sort((a, b) => b[0] - a[0]).slice(0, Math.max(0, left)).forEach(([, i]) => { base[i] += 1; });
+    return base;
+  }
+
   function getWarnings() {
     const { byCat } = monthTotals(currentMonth());
     return Object.entries(byCat)
       .filter(([cat]) => !NO_LIMIT.includes(cat))
-      .map(([cat, spent]) => ({ cat, pct: Math.round((spent / (LIMITS[cat] || 2000)) * 100) }))
-      .filter((w) => w.pct >= 80)
-      .sort((a, b) => b.pct - a.pct);
+      .map(([cat, spent]) => {
+        const limit = LIMITS[cat] || 2000;
+        // Yüzde aşağı yuvarlanır (%79,94 → %79); 'aştı' yalnızca harcama limitten büyükse söylenir.
+        return { cat, over: spent > limit, pct: Math.floor((spent * 100) / limit + 1e-9), spent, limit };
+      })
+      .filter((w) => w.over || w.spent * 100 >= w.limit * 80)
+      .sort((a, b) => (b.over - a.over) || (b.pct - a.pct));
   }
 
   function warningText(w) {
-    return w.pct >= 100
+    return w.over
       ? `<strong>Uyarı:</strong> ${esc(w.cat)} kategorisi bütçe limitinizi aştı.`
       : `<strong>Uyarı:</strong> ${esc(w.cat)} kategorisi bütçe limitinizin %${w.pct}'${dativeSuffix(w.pct)} ulaştı.`;
   }
@@ -465,7 +487,7 @@
     const box = $('#budget-alert');
     box.hidden = !warns.length;
     if (warns.length) {
-      box.classList.toggle('danger', warns[0].pct >= 100);
+      box.classList.toggle('danger', warns[0].over);
       $('#budget-alert-text').innerHTML = warningText(warns[0]);
     }
   }
@@ -484,7 +506,17 @@
     sel.innerHTML = CATEGORIES[state.txType].map((c) => `<option>${esc(c)}</option>`).join('');
   }
 
+  // Formu 'Yeni İşlem' (tx = null) veya 'İşlemi Düzenle' (tx = işlem) kipine alır.
+  function setEditMode(tx) {
+    state.editId = tx ? tx.id : null;
+    $('#tx-form-title').textContent = tx ? 'İşlemi Düzenle' : 'Yeni İşlem';
+    $('#tx-form-sub').textContent = tx ? 'Değişiklikleri yapıp kaydedin.' : 'Gelir veya giderinizi ekleyin.';
+    $('#tx-submit-text').textContent = tx ? 'Değişiklikleri Kaydet' : 'İşlemi Ekle';
+    $('#tx-cancel').hidden = !tx;
+  }
+
   function resetTxForm() {
+    setEditMode(null);
     state.txType = 'gider';
     $$('.seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.type === 'gider'));
     fillCategories();
@@ -494,24 +526,65 @@
     showError('tx-error', '');
   }
 
+  // Listedeki bir işlemi forma yükleyip düzenleme kipine geçer.
+  function startEdit(id) {
+    const t = state.data.transactions.find((x) => x.id === id);
+    if (!t) return;
+    setEditMode(t);
+    state.txType = t.type;
+    $$('.seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.type === t.type));
+    fillCategories();
+    $('#tx-category').value = t.category;
+    $('#tx-amount').value = String(t.amount).replace('.', ',');
+    $('#tx-date').value = t.date;
+    $('#tx-desc').value = t.description || '';
+    showError('tx-error', '');
+    renderTransactions();
+    $('#tx-amount').focus();
+  }
+
+  function cancelEdit() { resetTxForm(); renderTransactions(); }
+
+  function openConfirm(id) {
+    const t = state.data.transactions.find((x) => x.id === id);
+    if (!t) return;
+    state.deleteId = id;
+    $('#confirm-sub').textContent = `${fmtDate(t.date)} · ${t.category} · ₺${fmtMoney(t.amount)} tutarındaki işlem silinsin mi?`;
+    $('#confirm-modal').hidden = false;
+    setTimeout(() => $('#confirm-cancel').focus(), 30);
+  }
+  const closeConfirm = () => { $('#confirm-modal').hidden = true; state.deleteId = null; };
+
+  function confirmDelete() {
+    const id = state.deleteId;
+    state.data.transactions = state.data.transactions.filter((x) => x.id !== id);
+    if (state.editId === id) resetTxForm();
+    saveData();
+    closeConfirm();
+    renderTransactions(); renderBudgetAlert(); renderBell(); renderPeriodOptions(); renderReports();
+    toast('İşlem silindi.');
+  }
+
   function addTransaction(e) {
     e.preventDefault();
     const amount = parseAmount($('#tx-amount').value);
     const date = $('#tx-date').value;
     if (!(amount > 0)) return showError('tx-error', 'Lütfen geçerli bir tutar girin.');
     if (amount > 1e9) return showError('tx-error', 'Tutar çok büyük.');
+    const rounded = Math.round(amount * 100) / 100;          // iki ondalığa yuvarlanmış tutar
+    if (!(rounded > 0)) return showError('tx-error', 'Lütfen geçerli bir tutar girin.');   // ör. 0,004 → 0,00
     if (!date) return showError('tx-error', 'Lütfen bir tarih seçin.');
     showError('tx-error', '');
 
-    state.data.transactions.push({
-      id: uid(), date, type: state.txType, category: $('#tx-category').value,
-      description: $('#tx-desc').value.trim(), amount: Math.round(amount * 100) / 100
-    });
+    const fields = { date, type: state.txType, category: $('#tx-category').value, description: $('#tx-desc').value.trim(), amount: rounded };
+    const editing = state.editId && state.data.transactions.find((x) => x.id === state.editId);
+    if (editing) Object.assign(editing, fields);
+    else state.data.transactions.push({ id: uid(), ...fields });
     saveData();
-    $('#tx-amount').value = '';
-    $('#tx-desc').value = '';
+    if (editing) resetTxForm();
+    else { $('#tx-amount').value = ''; $('#tx-desc').value = ''; }
     renderTransactions(); renderBudgetAlert(); renderBell(); renderPeriodOptions(); renderReports();
-    toast('İşlem eklendi.');
+    toast(editing ? 'İşlem güncellendi.' : 'İşlem eklendi.');
   }
 
   /* =====================================================
@@ -584,10 +657,11 @@
     });
     donut.style.background = `conic-gradient(${stops.join(', ')})`;
 
-    legend.innerHTML = cats.map(([cat, amt]) => `
+    const shares = sharePercents(cats, expense);
+    legend.innerHTML = cats.map(([cat, amt], i) => `
       <li>
         <span class="l"><i class="dot" style="background:${COLORS[cat] || '#94a3b8'}"></i>${esc(cat)}</span>
-        <span class="r"><b>%${Math.round((amt / expense) * 100)}</b><span>₺${fmtInt(amt)}</span></span>
+        <span class="r"><b>%${shares[i]}</b><span>₺${fmtInt(amt)}</span></span>
       </li>`).join('');
   }
 
@@ -602,8 +676,9 @@
     const key = state.period;
     const { income, expense, byCat } = monthTotals(key);
     const rows = [['Kategori', 'Tutar (TL)', 'Oran (%)']];
-    Object.entries(byCat).sort((a, b) => b[1] - a[1])
-      .forEach(([c, a]) => rows.push([c, a.toFixed(2).replace('.', ','), Math.round((a / expense) * 100)]));
+    const sorted = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+    const shares = sorted.length ? sharePercents(sorted, expense) : [];
+    sorted.forEach(([c, a], i) => rows.push([c, a.toFixed(2).replace('.', ','), shares[i]]));
     rows.push([]);
     rows.push(['Toplam Gelir', income.toFixed(2).replace('.', ',')]);
     rows.push(['Toplam Gider', expense.toFixed(2).replace('.', ',')]);
@@ -652,10 +727,12 @@
           <span class="goal-icon ${tone}">${icon('target')}</span>
           <span class="goal-pct">%${pct}</span>
         </div>
-        <h4>${esc(g.name)}</h4>
+        <h4>${esc(g.name)}${g.saved >= g.target ? `<br><span class="goal-done">${icon('check')}Tamamlandı</span>` : ''}</h4>
         <div class="bar ${tone}" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pct}%"></span></div>
         <div class="goal-amounts"><b>${fmtInt(g.saved)} TL</b><span>${fmtInt(g.target)} TL</span></div>
-        <button class="btn btn-outline" data-deposit="${g.id}" type="button">Para Ayır</button>
+        ${g.saved >= g.target
+          ? '<button class="btn btn-outline" type="button" disabled>Hedefe ulaşıldı</button>'
+          : `<button class="btn btn-outline" data-deposit="${g.id}" type="button">Para Ayır</button>`}
       </article>`;
     }).join('');
   }
@@ -665,7 +742,7 @@
     const name = $('#goal-name').value.trim();
     const target = parseAmount($('#goal-target').value);
     if (!name) return showError('goal-error', 'Lütfen hedefinize bir ad verin.');
-    if (!(target > 0)) return showError('goal-error', 'Lütfen geçerli bir hedef tutarı girin.');
+    if (!(target > 0) || Math.round(target) < 1) return showError('goal-error', 'Lütfen geçerli bir hedef tutarı girin.');   // hedefler tam liradır (en az ₺1)
     showError('goal-error', '');
     state.data.goals.push({ id: uid(), name, target: Math.round(target), saved: 0 });
     saveData();
@@ -690,8 +767,8 @@
     const g = state.data.goals.find((x) => x.id === state.depositGoalId);
     if (!g) return closeModal();
     const amt = parseAmount($('#modal-amount').value);
-    if (!(amt > 0)) return showError('modal-error', 'Lütfen geçerli bir tutar girin.');
-    g.saved = Math.min(g.target, Math.round(g.saved + amt));
+    if (!(amt > 0) || Math.round(amt) < 1) return showError('modal-error', 'Lütfen geçerli bir tutar girin.');   // en az ₺1
+    g.saved = Math.min(g.target, g.saved + Math.round(amt));
     saveData();
     closeModal();
     renderGoals();
@@ -807,7 +884,7 @@
       const u = store.get('cb_users', {})[email];
       if (!u || u.pass !== hash(pass)) return showError('login-error', 'E-posta veya şifre hatalı.');
       $('#login-pass').value = '';
-      login(email);
+      login(email, u);
     });
 
     $('#register-form').addEventListener('submit', (e) => {
@@ -824,7 +901,7 @@
       store.set('cb_users', users);
       store.set(dataKey(email), SEED_FOR_NEW_USERS ? seedData() : { transactions: [], goals: [], trends: {}, badges: {}, flags: {} });
       $('#register-form').reset();
-      login(email);
+      login(email, users[email]);
     });
 
     // Gezinme
@@ -840,6 +917,14 @@
     $('#tx-form').addEventListener('submit', addTransaction);
     $('#focus-amount').addEventListener('click', () => $('#tx-amount').focus());
     $('#see-all').addEventListener('click', () => { state.showAll = !state.showAll; renderTransactions(); });
+    $('#tx-body').addEventListener('click', (e) => {
+      const ed = e.target.closest('[data-edit]'); if (ed) return startEdit(ed.dataset.edit);
+      const del = e.target.closest('[data-del]'); if (del) openConfirm(del.dataset.del);
+    });
+    $('#tx-cancel').addEventListener('click', cancelEdit);
+    $('#confirm-cancel').addEventListener('click', closeConfirm);
+    $('#confirm-ok').addEventListener('click', confirmDelete);
+    $('#confirm-modal').addEventListener('click', (e) => { if (e.target.id === 'confirm-modal') closeConfirm(); });
 
     // Raporlar
     $('#period-select').addEventListener('change', (e) => { state.period = e.target.value; renderReports(); });
@@ -878,7 +963,7 @@
     });
     document.addEventListener('click', (e) => { if (!e.target.closest('.popover')) closePopovers(); });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { closePopovers(); if (!$('#modal').hidden) closeModal(); }
+      if (e.key === 'Escape') { closePopovers(); if (!$('#modal').hidden) closeModal(); if (!$('#confirm-modal').hidden) closeConfirm(); }
     });
   }
 

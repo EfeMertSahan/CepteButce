@@ -508,3 +508,27 @@ input.input:disabled { background: #f5f7fa; color: var(--muted); cursor: not-all
   .profile-avatar { width: 64px; height: 64px; font-size: 22px; }
 }
 .pf-badge .medal .spark { color: #d9961a; }
+
+
+/* ============ İŞLEM DÜZENLE / SİL ============ */
+.btn-danger { background: var(--red); color: #fff; box-shadow: 0 10px 22px rgba(229, 56, 59, .25); }
+.btn-danger:hover { background: #c92d30; }
+.tx-table th.act, .tx-table td.act { text-align: right; padding-right: 16px; width: 100px; white-space: nowrap; }
+.tx-table th.r:not(:last-child), .tx-table td.r:not(:last-child) { padding-right: 12px; }
+.row-actions { display: inline-flex; gap: 6px; }
+.act-btn {
+  width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: #fff;
+  color: #4b5870; display: inline-flex; align-items: center; justify-content: center;
+}
+.act-btn svg { width: 16px; height: 16px; }
+.act-btn:hover { background: #f7f9fc; }
+.act-btn.danger { color: var(--red); }
+.act-btn.danger:hover { background: #fdecea; border-color: #f6c9c5; }
+.tx-table tr.editing td { background: #eef4ff; }
+.form-card #tx-cancel { margin-top: 0; }
+.goal-done {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; padding: 3px 10px; border-radius: 8px;
+  background: #dcf5e7; color: #15803d; font-size: 12px; font-weight: 700;
+}
+.goal-done svg { width: 14px; height: 14px; }
+.btn-outline:disabled { opacity: .6; cursor: default; }
