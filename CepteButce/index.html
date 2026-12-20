@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CepteBütçe</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ===================== GİRİŞ / KAYIT ===================== -->
+  <div id="auth-view" class="auth" hidden>
+    <div class="auth-card">
+      <div class="logo-badge"><svg data-icon="wallet"></svg></div>
+      <h1 class="brand">CepteBütçe</h1>
+      <p class="auth-sub" id="auth-sub">Finansal kontrolünüz tek bir yerde.</p>
+
+      <form id="login-form" novalidate>
+        <div class="field">
+          <label for="login-email">E-posta</label>
+          <input class="input" type="email" id="login-email" placeholder="ornek@eposta.com" autocomplete="email">
+        </div>
+        <div class="field">
+          <label for="login-pass">Şifre</label>
+          <input class="input" type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password">
+        </div>
+        <p class="form-error" id="login-error" role="alert" hidden></p>
+        <button type="submit" class="btn btn-primary btn-lg">Giriş Yap</button>
+        <button type="button" class="auth-switch" data-switch="register">Hesabınız yok mu? Kayıt Ol</button>
+      </form>
+
+      <form id="register-form" novalidate hidden>
+        <div class="field">
+          <label for="reg-name">Ad Soyad</label>
+          <input class="input" type="text" id="reg-name" placeholder="Adınız ve soyadınız" autocomplete="name">
+        </div>
+        <div class="field">
+          <label for="reg-email">E-posta</label>
+          <input class="input" type="email" id="reg-email" placeholder="ornek@eposta.com" autocomplete="email">
+        </div>
+        <div class="field">
+          <label for="reg-pass">Şifre</label>
+          <input class="input" type="password" id="reg-pass" placeholder="••••••••" autocomplete="new-password">
+        </div>
+        <p class="form-error" id="register-error" role="alert" hidden></p>
+        <button type="submit" class="btn btn-primary btn-lg">Hesap Oluştur</button>
+        <button type="button" class="auth-switch" data-switch="login">Zaten hesabınız var mı? Giriş Yap</button>
+      </form>
+    </div>
+    <p class="auth-foot">Güvenli, sade ve size özel bütçe yönetimi</p>
+  </div>
+
+  <!-- ===================== UYGULAMA ===================== -->
+  <div id="app-view" class="app" hidden>
+
+    <aside class="sidebar">
+      <div class="side-brand">
+        <span class="logo-badge sm"><svg data-icon="wallet"></svg></span>
+        <span class="side-brand-text">CepteBütçe</span>
+      </div>
+
+      <nav class="side-nav">
+        <button class="nav-item active" data-view="dashboard"><svg data-icon="home"></svg><span>Genel Bakış</span></button>
+        <button class="nav-item" data-view="reports"><svg data-icon="chart"></svg><span>Raporlar</span></button>
+        <button class="nav-item" data-view="goals"><svg data-icon="target"></svg><span>Hedefler</span></button>
+      </nav>
+
+      <div class="side-bottom">
+        <button type="button" class="user-card" data-view="profile" aria-label="Profilim">
+          <span class="avatar-soft" id="side-initials">AY</span>
+          <span class="user-meta">
+            <strong id="side-name">Aslı Yılmaz</strong>
+            <small id="side-email">asli@ceptebutce.com</small>
+          </span>
+        </button>
+        <button class="logout" id="logout-btn"><svg data-icon="log-out"></svg><span>Çıkış Yap</span></button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h2 id="page-title">Genel Bakış</h2>
+          <p>Finansal durumunuzu kolayca yönetin.</p>
+        </div>
+        <div class="topbar-right">
+          <div class="bell-wrap">
+            <button class="icon-btn" id="bell-btn" aria-label="Bildirimler"><svg data-icon="bell"></svg><span class="dot" id="bell-dot"></span></button>
+            <div class="popover" id="bell-pop" hidden></div>
+          </div>
+          <span class="divider"></span>
+          <button type="button" class="topbar-user" data-view="profile" aria-label="Profilim">
+            <span class="avatar" id="top-initials">AY</span>
+            <span class="topbar-name" id="top-name">Aslı Yılmaz</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+
+        <!-- ---------- GENEL BAKIŞ ---------- -->
+        <section id="view-dashboard" class="view dash-grid">
+          <div class="card form-card">
+            <div class="card-head">
+              <div>
+                <h3>Yeni İşlem</h3>
+                <p class="muted">Gelir veya giderinizi ekleyin.</p>
+              </div>
+              <button class="sq-btn" id="focus-amount" type="button" aria-label="Yeni işlem"><svg data-icon="plus"></svg></button>
+            </div>
+
+            <form id="tx-form" novalidate>
+              <div class="seg" role="tablist">
+                <button type="button" class="seg-btn" data-type="gelir">Gelir</button>
+                <button type="button" class="seg-btn active" data-type="gider">Gider</button>
+              </div>
+
+              <div class="field">
+                <label for="tx-amount">Tutar</label>
+                <div class="prefix-wrap">
+                  <span class="prefix">₺</span>
+                  <input class="input" type="text" inputmode="decimal" id="tx-amount" placeholder="0,00" autocomplete="off">
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="tx-category">Kategori</label>
+                <select class="input select" id="tx-category"></select>
+              </div>
+
+              <div class="field">
+                <label for="tx-date">Tarih</label>
+                <input class="input" type="date" id="tx-date">
+              </div>
+
+              <div class="field">
+                <label for="tx-desc">Açıklama</label>
+                <textarea class="input textarea" id="tx-desc" placeholder="İşlem hakkında kısa bir not..." maxlength="120"></textarea>
+              </div>
+
+              <p class="form-error" id="tx-error" role="alert" hidden></p>
+              <button type="submit" class="btn btn-primary btn-lg"><svg data-icon="plus"></svg>İşlemi Ekle</button>
+            </form>
+          </div>
+
+          <div class="dash-right">
+            <div class="alert" id="budget-alert" hidden>
+              <span class="alert-icon"><svg data-icon="alert"></svg></span>
+              <p id="budget-alert-text"></p>
+            </div>
+
+            <div class="card table-card">
+              <div class="table-head">
+                <div>
+                  <h3>Son İşlemler</h3>
+                  <p class="muted" id="tx-subtitle">Kasım ayındaki finansal hareketleriniz.</p>
+                </div>
+                <button class="link-btn" id="see-all" type="button">Tümünü Gör</button>
+              </div>
+              <div class="table-scroll">
+                <table class="tx-table">
+                  <thead>
+                    <tr><th>Tarih</th><th>Kategori</th><th>Açıklama</th><th class="r">Tutar</th></tr>
+                  </thead>
+                  <tbody id="tx-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ---------- RAPORLAR ---------- -->
+        <section id="view-reports" class="view" hidden>
+          <div class="page-head">
+            <div>
+              <h3 class="page-title">Aylık Finans Özeti</h3>
+              <p class="muted">Gelir ve harcamalarınızın genel görünümü.</p>
+            </div>
+            <div class="period">
+              <label for="period-select">Dönem Seçin:</label>
+              <select class="input select" id="period-select"></select>
+            </div>
+          </div>
+
+          <div class="stats">
+            <div class="card stat">
+              <span class="stat-icon green"><svg data-icon="arrow-up"></svg></span>
+              <div>
+                <p class="stat-label">Toplam Gelir</p>
+                <p class="stat-value green" id="st-income">₺0</p>
+                <p class="stat-trend" id="tr-income"></p>
+              </div>
+            </div>
+            <div class="card stat">
+              <span class="stat-icon red"><svg data-icon="arrow-down"></svg></span>
+              <div>
+                <p class="stat-label">Toplam Gider</p>
+                <p class="stat-value red" id="st-expense">₺0</p>
+                <p class="stat-trend" id="tr-expense"></p>
+              </div>
+            </div>
+            <div class="card stat">
+              <span class="stat-icon blue"><svg data-icon="wallet"></svg></span>
+              <div>
+                <p class="stat-label">Kalan Bakiye</p>
+                <p class="stat-value navy" id="st-balance">₺0</p>
+                <p class="stat-trend" id="tr-balance"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card chart-card">
+            <div class="chart-head">
+              <div>
+                <h3>Kategori Bazlı Harcamalar</h3>
+                <p class="muted" id="chart-sub">Kasım 2026 harcama dağılımınız.</p>
+              </div>
+              <button class="btn btn-outline btn-sm" id="download-btn" type="button">Raporu İndir</button>
+            </div>
+            <div class="chart-body">
+              <div class="donut-wrap">
+                <div class="donut" id="donut">
+                  <div class="donut-hole">
+                    <span class="donut-label">Toplam Gider</span>
+                    <strong id="donut-total">₺0</strong>
+                    <span class="donut-note" id="donut-note"></span>
+                  </div>
+                </div>
+              </div>
+              <ul class="legend" id="legend"></ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- ---------- HEDEFLER ---------- -->
+        <section id="view-goals" class="view" hidden>
+          <form class="card goal-create" id="goal-form" novalidate>
+            <div class="goal-create-text">
+              <h3>Yeni Bir Hedef Oluştur</h3>
+              <p class="muted">Hayallerinize küçük adımlarla yaklaşın.</p>
+            </div>
+            <input class="input" type="text" id="goal-name" placeholder="Hedef Adı" maxlength="40" autocomplete="off">
+            <div class="prefix-wrap">
+              <span class="prefix">₺</span>
+              <input class="input" type="text" inputmode="decimal" id="goal-target" placeholder="Hedef Tutar" autocomplete="off">
+            </div>
+            <button type="submit" class="btn btn-primary btn-md"><svg data-icon="plus"></svg>Hedef Oluştur</button>
+          </form>
+          <p class="form-error goal-error" id="goal-error" role="alert" hidden></p>
+
+          <div class="section-head">
+            <div>
+              <h3 class="section-title">Aktif Hedefler</h3>
+              <p class="muted">Birikimlerinizi takip edin ve hedefe ulaşın.</p>
+            </div>
+            <span class="active-count" id="goal-count">2 aktif hedef</span>
+          </div>
+
+          <div class="goal-grid" id="goal-grid"></div>
+
+          <section class="badges">
+            <h3>Kazanılan Rozetler</h3>
+            <p>Başarılarınız büyüdükçe koleksiyonunuz da büyür.</p>
+            <div class="badge-grid" id="badge-grid"></div>
+          </section>
+        </section>
+
+        <!-- ---------- PROFİL ---------- -->
+        <section id="view-profile" class="view" hidden>
+          <div class="card profile-head">
+            <span class="profile-avatar" id="pf-avatar"></span>
+            <div class="profile-id">
+              <h3 id="pf-name"></h3>
+              <p class="muted" id="pf-email"></p>
+              <span class="since" id="pf-since" hidden></span>
+            </div>
+          </div>
+
+          <div class="stats four">
+            <div class="card stat">
+              <span class="stat-icon blue"><svg data-icon="wallet"></svg></span>
+              <div><p class="stat-label">Toplam İşlem</p><p class="stat-value navy" id="pf-tx">0</p><p class="stat-trend">Kayıtlı gelir ve giderler</p></div>
+            </div>
+            <div class="card stat">
+              <span class="stat-icon blue"><svg data-icon="target"></svg></span>
+              <div><p class="stat-label">Aktif Hedef</p><p class="stat-value navy" id="pf-active">0</p><p class="stat-trend">Devam eden hedefler</p></div>
+            </div>
+            <div class="card stat">
+              <span class="stat-icon green"><svg data-icon="arrow-up"></svg></span>
+              <div><p class="stat-label">Toplam Birikim</p><p class="stat-value green" id="pf-saved">₺0</p><p class="stat-trend">Hedeflere ayrılan tutar</p></div>
+            </div>
+            <div class="card stat">
+              <span class="stat-icon gold"><svg data-icon="medal"></svg></span>
+              <div><p class="stat-label">Kazanılan Rozet</p><p class="stat-value navy" id="pf-bdg">0/0</p><p class="stat-trend">Tüm rozetler içinde</p></div>
+            </div>
+          </div>
+
+          <div class="profile-forms">
+            <form class="card pf-card" id="profile-form" novalidate>
+              <h3>Hesap Bilgileri</h3>
+              <p class="muted">Görünen adınızı güncelleyebilirsiniz.</p>
+              <div class="field">
+                <label for="pf-name-input">Ad Soyad</label>
+                <input class="input" type="text" id="pf-name-input" maxlength="60" autocomplete="name">
+              </div>
+              <div class="field">
+                <label for="pf-email-input">E-posta</label>
+                <input class="input" type="email" id="pf-email-input" disabled>
+              </div>
+              <p class="form-error" id="profile-error" role="alert" hidden></p>
+              <button type="submit" class="btn btn-primary btn-md">Bilgileri Kaydet</button>
+            </form>
+
+            <form class="card pf-card" id="password-form" novalidate>
+              <h3>Şifre Değiştir</h3>
+              <p class="muted">Hesabınızın güvenliği için şifrenizi düzenli güncelleyin.</p>
+              <div class="field">
+                <label for="pw-current">Mevcut şifre</label>
+                <input class="input" type="password" id="pw-current" autocomplete="current-password">
+              </div>
+              <div class="field two">
+                <div>
+                  <label for="pw-new">Yeni şifre</label>
+                  <input class="input" type="password" id="pw-new" autocomplete="new-password">
+                </div>
+                <div>
+                  <label for="pw-new2">Yeni şifre (tekrar)</label>
+                  <input class="input" type="password" id="pw-new2" autocomplete="new-password">
+                </div>
+              </div>
+              <p class="form-error" id="password-error" role="alert" hidden></p>
+              <button type="submit" class="btn btn-primary btn-md">Şifreyi Güncelle</button>
+            </form>
+          </div>
+
+          <section class="section-block">
+            <div class="section-head">
+              <div>
+                <h3 class="section-title">Rozetlerim</h3>
+                <p class="muted" id="pf-badge-sub"></p>
+              </div>
+            </div>
+            <div class="pf-badges" id="pf-badges"></div>
+          </section>
+
+          <section class="section-block">
+            <div class="section-head">
+              <div>
+                <h3 class="section-title">CepteBütçe Özellikleri</h3>
+                <p class="muted">Uygulamada neler yapabileceğinizi keşfedin. Karta tıklayarak ilgili sayfaya geçin.</p>
+              </div>
+            </div>
+            <div class="feature-grid">
+              <button type="button" class="feature" data-go="dashboard"><span class="f-icon"><svg data-icon="wallet"></svg></span><span><strong>Gelir ve Gider Takibi</strong><small>Harcamalarınızı ve gelirlerinizi kategori, tarih ve notla kaydedin.</small></span></button>
+              <button type="button" class="feature" data-go="dashboard"><span class="f-icon"><svg data-icon="alert"></svg></span><span><strong>Bütçe Uyarıları</strong><small>Bir kategori aylık limitinizin %80'ine ulaşınca hemen haberdar olun.</small></span></button>
+              <button type="button" class="feature" data-go="reports"><span class="f-icon"><svg data-icon="chart"></svg></span><span><strong>Aylık Raporlar</strong><small>Gelir, gider ve kalan bakiyenizi önceki ayla karşılaştırın.</small></span></button>
+              <button type="button" class="feature" data-go="reports"><span class="f-icon"><svg data-icon="arrow-down"></svg></span><span><strong>Rapor İndirme</strong><small>Dönem özetinizi Excel'de açılabilen bir dosya olarak kaydedin.</small></span></button>
+              <button type="button" class="feature" data-go="goals"><span class="f-icon"><svg data-icon="target"></svg></span><span><strong>Tasarruf Hedefleri</strong><small>Hedefler koyun, para ayırın ve ilerlemenizi çubukla izleyin.</small></span></button>
+              <button type="button" class="feature" data-go="badges"><span class="f-icon"><svg data-icon="medal"></svg></span><span><strong>Rozetler</strong><small>Başarılarınız için rozet kazanın, kilitli rozetlerin nasıl alınacağını görün.</small></span></button>
+            </div>
+          </section>
+        </section>
+
+      </main>
+    </div>
+
+    <button class="help-fab" id="help-btn" aria-label="Bu sayfa için yardım" title="Bu sayfa için yardım">?</button>
+    <div class="popover help-pop" id="help-pop" hidden role="dialog" aria-label="Sayfa yardımı"></div>
+  </div>
+
+  <!-- ===================== MODAL (Para Ayır) ===================== -->
+  <div class="modal" id="modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <h3 id="modal-title">Para Ayır</h3>
+      <p class="muted" id="modal-sub"></p>
+      <div class="field">
+        <label for="modal-amount">Tutar</label>
+        <div class="prefix-wrap">
+          <span class="prefix">₺</span>
+          <input class="input" type="text" inputmode="decimal" id="modal-amount" placeholder="0,00" autocomplete="off">
+        </div>
+      </div>
+      <p class="form-error" id="modal-error" role="alert" hidden></p>
+      <div class="modal-actions">
+        <button class="btn btn-outline btn-md" id="modal-cancel" type="button">Vazgeç</button>
+        <button class="btn btn-primary btn-md" id="modal-ok" type="button">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
